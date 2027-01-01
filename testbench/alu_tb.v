@@ -3,15 +3,13 @@
 
 module alu_tb;
 
-reg [3:0] A;
-reg [3:0] B;
+reg [3:0] A, B;
 reg [2:0] opcode;
 wire [3:0] result;
 
 integer pass_count = 0;
 integer fail_count = 0;
 
-// Instantiate ALU
 alu uut (
     .A(A),
     .B(B),
@@ -19,19 +17,18 @@ alu uut (
     .result(result)
 );
 
-// Self-checking task
 task check_result;
-    input [3:0] expected;
     input [127:0] operation;
+    input [3:0] expected;
     begin
         #10;
         if (result === expected) begin
-            $display("PASS: %0s | Expected=%d Actual=%d",
+            $display("PASS: %0s | Expected=%0d Actual=%0d",
                      operation, expected, result);
             pass_count = pass_count + 1;
         end
         else begin
-            $display("FAIL: %0s | Expected=%d Actual=%d",
+            $display("FAIL: %0s | Expected=%0d Actual=%0d",
                      operation, expected, result);
             fail_count = fail_count + 1;
         end
@@ -39,37 +36,48 @@ task check_result;
 endtask
 
 initial begin
-
     $dumpfile("dump.vcd");
     $dumpvars(0, alu_tb);
 
     $display("================================");
-    $display("   4-BIT ALU SELF-CHECKING TEST");
+    $display("   ALU BOUNDARY VALUE TESTING");
     $display("================================");
 
-    // Addition: 8 + 4 = 12
-    A = 8; B = 4; opcode = 3'b000;
-    check_result(12, "Addition");
+    // Addition
+    A = 0; B = 0; opcode = 3'b000;
+    check_result("Addition 0+0", 0);
 
-    // Subtraction: 8 - 4 = 4
-    A = 8; B = 4; opcode = 3'b001;
-    check_result(4, "Subtraction");
+    A = 15; B = 1; opcode = 3'b000;
+    check_result("Addition 15+1", 0);
 
-    // AND: 1000 & 0100 = 0000
-    A = 8; B = 4; opcode = 3'b010;
-    check_result(0, "AND");
+    A = 15; B = 15; opcode = 3'b000;
+    check_result("Addition 15+15", 14);
 
-    // OR: 1000 | 0100 = 1100
-    A = 8; B = 4; opcode = 3'b011;
-    check_result(12, "OR");
+    // Subtraction
+    A = 15; B = 0; opcode = 3'b001;
+    check_result("Subtraction 15-0", 15);
 
-    // XOR: 1000 ^ 0100 = 1100
-    A = 8; B = 4; opcode = 3'b100;
-    check_result(12, "XOR");
+    A = 0; B = 1; opcode = 3'b001;
+    check_result("Subtraction 0-1", 15);
 
-    // NOT: ~1000 = 0111 (4-bit)
-    A = 8; B = 0; opcode = 3'b101;
-    check_result(7, "NOT");
+    // AND
+    A = 15; B = 0; opcode = 3'b010;
+    check_result("AND 15&0", 0);
+
+    // OR
+    A = 15; B = 0; opcode = 3'b011;
+    check_result("OR 15|0", 15);
+
+    // XOR
+    A = 15; B = 15; opcode = 3'b100;
+    check_result("XOR 15^15", 0);
+
+    // NOT
+    A = 0; B = 0; opcode = 3'b101;
+    check_result("NOT 0", 15);
+
+    A = 15; B = 0; opcode = 3'b101;
+    check_result("NOT 15", 0);
 
     $display("================================");
     $display("TOTAL PASSED : %0d", pass_count);
@@ -79,10 +87,9 @@ initial begin
     if (fail_count == 0)
         $display("FINAL STATUS: ALL TESTS PASSED");
     else
-        $display("FINAL STATUS: TESTS FAILED");
+        $display("FINAL STATUS: SOME TESTS FAILED");
 
     $finish;
 end
 
 endmodule
-
